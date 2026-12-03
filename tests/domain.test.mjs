@@ -32,6 +32,7 @@ test('制度检索可找到清扫复核条款',()=>assert(searchPolicy('清扫�
 test('规则检索明确标记未调用模型',()=>assert.equal(ruleAnswer('大床房入住',fresh(),today).status,'rules_only'));
 test('AI 工具白名单拒绝业务写操作',()=>assert.throws(()=>runTool('checkin',{roomId:'102'},fresh(),today),/只读/));
 test('模型引用未知制度编号会失败',()=>assert.throws(()=>parseReply('{"answer":"可住","citations":["P99"]}'),/不存在/));
-test('工具执行与模型回答构成闭环（桩模型，仅验证编排）',async()=>{const s=fresh(),raw=JSON.stringify(s);let n=0;const result=await runAgent('可入住大床房',s,today,async()=>({choices:[{message:{content:++n===1?'{"tool":"query_rooms","arguments":{"status":"ready","type":"大床房"}}':'{"answer":"105 房为可入住大床房，办理前须核验身份。","citations":["P01"]}'}}],usage:{prompt_tokens:10,completion_tokens:10}}),'test-stub');assert.equal(result.provider,'llm');assert.equal(result.trace.filter(t=>t.kind==='tool').length,1);assert.equal(JSON.stringify(s),raw);});
-test('错误模型输出最终明确失败，不能伪造成功',async()=>{await assert.rejects(()=>runAgent('入住',fresh(),today,async()=>({choices:[{message:{content:'格式坏了'}}]}),'test-stub'),/JSON/);});
+test('检索工具与模型回答构成闭环（桩模型，仅验证编排）',async()=>{const s=fresh(),raw=JSON.stringify(s);const result=await runAgent('可入住大床房',s,today,async()=>({choices:[{message:{content:'105 房为可入住大床房，办理前须核验身份。[P01]'}}],usage:{prompt_tokens:10,completion_tokens:10}}),'test-stub');assert.equal(result.provider,'llm');assert.equal(result.trace.filter(t=>t.kind==='tool').length,2);assert.equal(JSON.stringify(s),raw);});
+test('空模型输出明确失败，不能伪造成功',async()=>{await assert.rejects(()=>runAgent('入住',fresh(),today,async()=>({choices:[{message:{content:''}}]}),'test-stub'),/为空/);});
 test('未知角色不能触发业务操作',()=>blocked(()=>act(fresh(),{type:'checkout',roomId:'101'},'intruder'),'FORBIDDEN'));
+test('格式归一化不改变模型返回的房号与制度编号',()=>{const p=parseReply('{"answer":{"id":"105","status":"可入住"},"citations":[P01,P05]}');assert(p.answer.includes('105'));assert.deepEqual(p.citations,['P01','P05']);assert.equal(p.normalizations.length,2);});

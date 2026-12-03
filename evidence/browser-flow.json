@@ -1,0 +1,206 @@
+{
+  "source": "浏览器实际操作导出，模拟数据",
+  "checked": "102 房脏房拦截后，经客房清扫、主管复核、前台入住",
+  "rooms": [
+    {
+      "id": "101",
+      "floor": 1,
+      "type": "双床房",
+      "status": "occupied",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "102",
+      "floor": 1,
+      "type": "大床房",
+      "status": "occupied",
+      "note": "",
+      "version": 4
+    },
+    {
+      "id": "103",
+      "floor": 1,
+      "type": "家庭房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "104",
+      "floor": 1,
+      "type": "双床房",
+      "status": "cleaning",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "105",
+      "floor": 1,
+      "type": "大床房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "106",
+      "floor": 1,
+      "type": "家庭房",
+      "status": "maintenance",
+      "note": "空调检修",
+      "version": 0
+    },
+    {
+      "id": "201",
+      "floor": 2,
+      "type": "双床房",
+      "status": "inspection",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "202",
+      "floor": 2,
+      "type": "大床房",
+      "status": "occupied",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "203",
+      "floor": 2,
+      "type": "家庭房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "204",
+      "floor": 2,
+      "type": "双床房",
+      "status": "dirty",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "205",
+      "floor": 2,
+      "type": "大床房",
+      "status": "occupied",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "206",
+      "floor": 2,
+      "type": "家庭房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    }
+  ],
+  "bookings": [
+    {
+      "id": "B001",
+      "guest": "示例住客甲",
+      "type": "双床房",
+      "roomId": "101",
+      "arrival": "2026-12-02",
+      "departure": "2026-12-03",
+      "status": "checked_in",
+      "note": "模拟预订"
+    },
+    {
+      "id": "B002",
+      "guest": "示例住客乙",
+      "type": "大床房",
+      "roomId": "202",
+      "arrival": "2026-12-02",
+      "departure": "2026-12-04",
+      "status": "checked_in",
+      "note": "模拟预订"
+    },
+    {
+      "id": "B003",
+      "guest": "示例住客丙",
+      "type": "大床房",
+      "roomId": "205",
+      "arrival": "2026-12-01",
+      "departure": "2026-12-03",
+      "status": "checked_in",
+      "note": "模拟预订"
+    },
+    {
+      "id": "B004",
+      "guest": "示例住客丁",
+      "type": "大床房",
+      "roomId": "102",
+      "arrival": "2026-12-03",
+      "departure": "2026-12-05",
+      "status": "checked_in",
+      "note": "模拟预订"
+    },
+    {
+      "id": "B005",
+      "guest": "示例住客戊",
+      "type": "家庭房",
+      "roomId": "103",
+      "arrival": "2026-12-03",
+      "departure": "2026-12-04",
+      "status": "reserved",
+      "note": "模拟预订"
+    },
+    {
+      "id": "B006",
+      "guest": "示例住客己",
+      "type": "双床房",
+      "roomId": null,
+      "arrival": "2026-12-03",
+      "departure": "2026-12-05",
+      "status": "reserved",
+      "note": "模拟预订"
+    }
+  ],
+  "audit": [
+    {
+      "id": "A6",
+      "at": "2026-12-03T04:37:08.364Z",
+      "role": "frontdesk",
+      "action": "checkin",
+      "target": "102",
+      "before": "可入住",
+      "after": "在住",
+      "note": ""
+    },
+    {
+      "id": "A5",
+      "at": "2026-12-03T04:37:03.587Z",
+      "role": "supervisor",
+      "action": "inspect",
+      "target": "102",
+      "before": "待复核",
+      "after": "可入住",
+      "note": "教学演示：三项清扫检查齐全，设施正常。"
+    },
+    {
+      "id": "A4",
+      "at": "2026-12-03T04:36:57.985Z",
+      "role": "housekeeping",
+      "action": "finish_clean",
+      "target": "102",
+      "before": "清扫中",
+      "after": "待复核",
+      "note": ""
+    },
+    {
+      "id": "A3",
+      "at": "2026-12-03T04:36:43.547Z",
+      "role": "housekeeping",
+      "action": "start_clean",
+      "target": "102",
+      "before": "待清扫",
+      "after": "清扫中",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "kind": "real_model_integration",
+  "started": "2026-12-03T04:45:48.404Z",
+  "ended": "2026-12-03T04:45:48.651Z",
+  "question": "现在有哪些可入住的大床房？请核对房态后回答。",
+  "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+  "endpoint": "http://127.0.0.1:8768/v1/chat/completions",
+  "roomState": [
+    {
+      "id": "101",
+      "floor": 1,
+      "type": "双床房",
+      "status": "occupied",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "102",
+      "floor": 1,
+      "type": "大床房",
+      "status": "dirty",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "103",
+      "floor": 1,
+      "type": "家庭房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "104",
+      "floor": 1,
+      "type": "双床房",
+      "status": "cleaning",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "105",
+      "floor": 1,
+      "type": "大床房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "106",
+      "floor": 1,
+      "type": "家庭房",
+      "status": "maintenance",
+      "note": "空调检修",
+      "version": 0
+    },
+    {
+      "id": "201",
+      "floor": 2,
+      "type": "双床房",
+      "status": "inspection",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "202",
+      "floor": 2,
+      "type": "大床房",
+      "status": "occupied",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "203",
+      "floor": 2,
+      "type": "家庭房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "204",
+      "floor": 2,
+      "type": "双床房",
+      "status": "dirty",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "205",
+      "floor": 2,
+      "type": "大床房",
+      "status": "occupied",
+      "note": "",
+      "version": 0
+    },
+    {
+      "id": "206",
+      "floor": 2,
+      "type": "家庭房",
+      "status": "ready",
+      "note": "",
+      "version": 0
+    }
+  ],
+  "result": {
+    "answer": "房态核对（程序结果）\n105号房 · 大床房 · 可入住\n\nAI 建议\n前台需确认房态为可入住，且房型、预订信息一致，无其他在住人，才能办理入住。",
+    "citations": [],
+    "provider": "llm",
+    "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+    "status": "succeeded",
+    "trace": [
+      {
+        "kind": "tool",
+        "tool": "query_rooms",
+        "arguments": {
+          "type": "大床房",
+          "status": "ready"
+        },
+        "result": [
+          {
+            "id": "105",
+            "type": "大床房",
+            "status": "可入住",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "kind": "tool",
+        "tool": "search_policy",
+        "arguments": {
+          "query": "现在有哪些可入住的大床房？请核对房态后回答。"
+        },
+        "result": [
+          {
+            "id": "P01",
+            "title": "净房放行与入住",
+            "tags": [
+              "入住",
+              "可住",
+              "净房",
+              "检查",
+              "ready"
+            ],
+            "text": "只有状态为可入住的房间，且房型与预订一致、当前无其他在住人、入住区间无其他有效预订占用，前台才可办理入住。须完成人工身份核验确认。此演示不采集证件号码。",
+            "score": 11
+          },
+          {
+            "id": "P05",
+            "title": "预订分房与冲突",
+            "tags": [
+              "预订",
+              "分房",
+              "冲突",
+              "双床",
+              "大床",
+              "续住"
+            ],
+            "text": "分房必须匹配预订房型，禁止给日期区间重叠的有效预订分配同一房间。区间按入住日包含、离店日不包含处理。清扫中房间可作到店前待准备分配，但当天办理入住时仍须可入住。",
+            "score": 11
+          },
+          {
+            "id": "P02",
+            "title": "退房与清扫交接",
+            "tags": [
+              "退房",
+              "清扫",
+              "脏房",
+              "保洁"
+            ],
+            "text": "前台办理退房后，房态必须变为待清扫，自动产生清扫任务。客房人员开始清扫后变为清扫中。完成清扫必须勾选布草、卫浴、遗留物检查，之后进入待复核，不能直接置为可入住。",
+            "score": 3
+          }
+        ]
+      },
+      {
+        "kind": "model",
+        "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+        "turn": 1,
+        "elapsedMs": 242,
+        "raw": "前台需确认房态为可入住，且房型、预订信息一致，无其他在住人，才能办理入住。",
+        "usage": {
+          "prompt_tokens": 408,
+          "completion_tokens": 28,
+          "total_tokens": 436,
+          "prompt_tokens_details": {
+            "cached_tokens": 365
+          }
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 408,
+      "completion_tokens": 28,
+      "total_tokens": 436,
+      "prompt_tokens_details": {
+        "cached_tokens": 365
+      }
+    }
+  }
+}
