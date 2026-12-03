@@ -1,0 +1,9 @@
+node_modules/
+.sites-runtime/
+.DS_Store
+*.log
+__pycache__/
+.venv/
+*.zip
+*.tar.gz
+evidence/*raw*.json
