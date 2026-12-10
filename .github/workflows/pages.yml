@@ -26,6 +26,17 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - run: npm install --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Upload browser acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-acceptance
+          path: |
+            evidence/browser-acceptance.json
+            evidence/screenshots/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

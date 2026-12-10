@@ -8,11 +8,21 @@ export function runTool(name,args,state,today){
   if(name==='handover')return handover(state,today);
   return checkArrival(state,String(args.bookingId||''),String(args.roomId||''),today,false);
 }
-export function ruleAnswer(question,state,today){
-  const policies=searchPolicy(question);const h=handover(state,today);
+function queryQuestion(question,state,today){
+  const roomId=question.match(/\b\d{3}\b/)?.[0];
+  const bookingId=question.match(/\bB[\da-z-]+\b/i)?.[0];
   const type=['大床房','双床房','家庭房'].find(t=>question.includes(t));
-  const ready=state.rooms.filter(r=>r.status==='ready'&&(!type||r.type===type));
-  return {provider:'rules',answer:`当前可入住${type||'房间'} ${ready.length} 间：${ready.map(r=>r.id+' '+r.type).join('、')||'暂无'}。今日待到店 ${h.arrivals.length} 单，待清扫或清扫中 ${h.cleaning.length} 间，待复核 ${h.inspection.length} 间，维修 ${h.maintenance.length} 间。\n\n${policies.map(p=>`[${p.id}] ${p.title}：${p.text}`).join('\n\n')||'没有检索到相关制度，请调整关键词。'}`,citations:policies.map(p=>p.id),trace:[{tool:'query_rooms',arguments:{status:'ready',...(type?{type}:{})},result:ready},{tool:'search_policy',arguments:{query:question},result:policies}],model:null,status:'rules_only'};
+  const status=/可入住|可住|净房/.test(question)?'ready':/在住/.test(question)?'occupied':undefined;
+  let tool='query_rooms',args=roomId?{roomId}:{...(type?{type}:{}),...(status?{status}:{})};
+  if(bookingId){const b=state.bookings.find(b=>b.id.toLowerCase()===bookingId.toLowerCase());tool='check_arrival';args={bookingId:b?.id||bookingId,roomId:roomId||b?.roomId||''};}
+  else if(/交班|交接|待办/.test(question)){tool='handover';args={};}
+  const result=runTool(tool,args,state,today);
+  const factsText=tool==='query_rooms'?(result.length?result.map(r=>r.id+'号房 · '+r.type+' · '+r.status).join('\n'):'当前没有满足查询条件的房间。'):tool==='check_arrival'?`预订 ${args.bookingId} · 房间 ${args.roomId||'未分房'}\n${result.issues.join('；')}。最终入住须由前台核验并确认。`:`今日待到店 ${result.arrivals.length} 单，清扫 ${result.cleaning.length} 间，待复核 ${result.inspection.length} 间，维修 ${result.maintenance.length} 间。`;
+  return {tool,args,result,factsText};
+}
+export function ruleAnswer(question,state,today){
+  const policies=searchPolicy(question),{tool,args,result,factsText}=queryQuestion(question,state,today);
+  return {provider:'rules',answer:`房态核对（程序结果）\n${factsText}\n\n${policies.map(p=>`[${p.id}] ${p.title}：${p.text}`).join('\n\n')||'没有检索到相关制度，请调整关键词。'}`,citations:policies.map(p=>p.id),trace:[{tool,arguments:args,result},{tool:'search_policy',arguments:{query:question},result:policies}],model:null,status:'rules_only'};
 }
 export function parseReply(raw){
   const txt=String(raw).trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');
@@ -31,22 +41,16 @@ export function parseReply(raw){
 export async function runAgent(question,state,today,complete,model='unknown'){
   if(!question.trim()||question.length>1200)throw new Error('问题须为 1–1200 字');
   const policies=searchPolicy(question,3),trace=[];
-  const roomId=question.match(/[12]\d{2}/)?.[0];
-  const type=['大床房','双床房','家庭房'].find(t=>question.includes(t));
-  const status=/可入住|可住|净房/.test(question)?'ready':/在住/.test(question)?'occupied':undefined;
-  const args=roomId?{roomId}:{...(type?{type}:{}),...(status?{status}:{})};
-  const tool=/交班|交接|待办/.test(question)?'handover':'query_rooms';
-  const result=runTool(tool,args,state,today);
+  const {tool,args,result,factsText}=queryQuestion(question,state,today);
   trace.push({kind:'tool',tool,arguments:args,result},{kind:'tool',tool:'search_policy',arguments:{query:question},result:policies});
   const messages=[{role:'system',content:'你是酒店入住协同助手。页面会单独展示程序核对的房号、数量和状态，你只需根据提供的制度给出一句简短的办理建议。不要重复房号或数量，不编造事实，不输出JSON，不调用工具，不声称已办理入住。提醒入住还需前台核验身份和确认。可以引用提供的制度编号。'},
     {role:'user',content:JSON.stringify({question,date:today,tool,count:Array.isArray(result)?result.length:null,result,policies:policies.map(({id,title,text})=>({id,title,text}))})+'\n\n任务：上述房态由页面单独展示。请仅用一句中文说明依据制度需要注意的办理步骤，不要重复房号、数量或表格，不要输出JSON。'}];
   const start=performance.now();let response;
   try{response=await complete(messages);}catch(e){throw Object.assign(new Error(e?.message||String(e)),{trace});}
-  const raw=response.choices?.[0]?.message?.content;
-  trace.push({kind:'model',model,turn:1,elapsedMs:Math.round(performance.now()-start),raw:raw||'',usage:response.usage||null});
+  const raw=response?.choices?.[0]?.message?.content;
+  trace.push({kind:'model',model,turn:1,elapsedMs:Math.round(performance.now()-start),raw:raw||'',usage:response?.usage||null});
   if(typeof raw!=='string'||!raw.trim())throw Object.assign(new Error('模型回答为空'),{trace});
   const citations=[...new Set(raw.match(/P\d{2}/g)||[])];
   if(citations.some(id=>!policies.some(p=>p.id===id)))throw Object.assign(new Error('模型引用了未提供的制度编号，请核对后重试'),{trace});
-  const factsText=tool==='query_rooms'?(result.length?result.map(r=>r.id+'号房 · '+r.type+' · '+r.status).join('\n'):'当前没有满足查询条件的房间。'):`今日待到店 ${result.arrivals.length} 单，清扫 ${result.cleaning.length} 间，待复核 ${result.inspection.length} 间，维修 ${result.maintenance.length} 间。`;
   return {answer:'房态核对（程序结果）\n'+factsText+'\n\nAI 建议\n'+raw.slice(0,5000),citations,provider:'llm',model,status:'succeeded',trace,usage:response.usage||null};
 }

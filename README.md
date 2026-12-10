@@ -10,6 +10,15 @@
 
 GitHub Pages 发布 `dist/`，每次推送 `main` 后会先执行测试，再自动部署。演示数据保存在当前浏览器，各设备独立。
 
+## 补交材料与验收入口
+
+- [交付验收报告](docs/交付验收报告.md)：测试结果、评分维度对应证据、已知限制和五分钟演示。
+- [需求验证与访谈提纲](docs/需求验证.md)：已实现的业务假设和待开展的真实访谈。
+- [报价与 ROI 测算](delivery/酒店房态协同_报价与ROI测算.xlsx)：原有教学报价包，包含成本、人天、Token、部署、收益和报价底线。
+- [补交说明](delivery/补交说明.txt)：项目名称、作者、仓库和部署地址，可复制到提交系统。
+
+2026-12-10 补交整理：作者已确认老师同意补交；尚未开展真实酒店访谈。本仓库提供补交材料，不表示老师已收件或重新评分。
+
 ## 打开和运行
 
 安装 **Node.js 20 或更新版本**，下载本仓库并解压，在项目文件夹打开终端：
@@ -54,6 +63,28 @@ npm test
 ```
 
 测试覆盖完整流转、日期边界、权限、重复编号、脏房入住拦截、异常模型输出和只读工具白名单。使用桩模型的测试只验证编排，不作为真实模型效果证据。`evidence/unit-tests.tap` 为实际执行记录；`evidence/llm-integration.json` 为单独的真实模型调用记录。
+
+2026-12-10 本机验收：40 项自动测试通过，7 项 Chrome 浏览器验收通过，4 个 Qwen2.5 1.5B 真实模型场景通过规定检查。浏览器验收中的模型接口为桩接口，真实模型结果独立保存在 `evidence/llm-acceptance.json`。
+
+需要复现浏览器验收时，在项目目录安装开发依赖与浏览器：
+
+```sh
+npm install
+npx playwright install chromium
+npm run test:browser
+```
+
+本机已安装 Chrome 时，也可用 `BROWSER_CHANNEL=chrome npm run test:browser`。测试会自行启动独立本地服务器，使用隔离的模拟数据，不读取日常浏览器资料。测试将更新 `evidence/browser-acceptance.json` 和两张验收截图。
+
+真实模型服务已启动时，运行四场景验收：
+
+```sh
+LLM_ENDPOINT=http://127.0.0.1:8768/v1/chat/completions \
+LLM_MODEL=mlx-community/Qwen2.5-1.5B-Instruct-4bit \
+npm run test:llm
+```
+
+可选环境变量 `LLM_API_KEY` 仅用于请求鉴权，不写入证据文件。检查范围是程序事实、模型非空输出、制度引用校验及业务只读性，不能代替建议质量评估。服务未启动或请求失败时脚本返回失败，不覆盖旧的单场景记录。
 
 如已在本机运行兼容模型服务，可重新执行集成测试：
 

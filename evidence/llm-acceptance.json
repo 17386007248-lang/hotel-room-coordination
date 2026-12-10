@@ -1,0 +1,521 @@
+{
+  "kind": "real_model_acceptance",
+  "started": "2026-12-10T05:00:19.425Z",
+  "ended": "2026-12-10T05:00:20.563Z",
+  "date": "2026-12-10",
+  "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+  "endpoint": "http://127.0.0.1:8768/v1/chat/completions",
+  "scope": "单一模型的四个模拟业务场景；自动检查程序事实、非空输出与只读性，不代表建议的完整语义评估或生产效果。异常接口和错误引用另用桩接口测试。",
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "name": "可入住大床房",
+      "question": "现在有哪些可入住的大床房？",
+      "at": "2026-12-10T05:00:19.425Z",
+      "status": "passed",
+      "checks": [
+        "程序查询结果符合快照",
+        "真实模型返回非空回答",
+        "制度引用通过编排校验",
+        "业务快照未修改"
+      ],
+      "result": {
+        "answer": "房态核对（程序结果）\n105号房 · 大床房 · 可入住\n\nAI 建议\n前台需确认该房态为可入住，并完成人工身份核验，确保符合预订条件后方可办理入住。",
+        "citations": [],
+        "provider": "llm",
+        "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+        "status": "succeeded",
+        "trace": [
+          {
+            "kind": "tool",
+            "tool": "query_rooms",
+            "arguments": {
+              "type": "大床房",
+              "status": "ready"
+            },
+            "result": [
+              {
+                "id": "105",
+                "type": "大床房",
+                "status": "可入住",
+                "note": ""
+              }
+            ]
+          },
+          {
+            "kind": "tool",
+            "tool": "search_policy",
+            "arguments": {
+              "query": "现在有哪些可入住的大床房？"
+            },
+            "result": [
+              {
+                "id": "P01",
+                "title": "净房放行与入住",
+                "tags": [
+                  "入住",
+                  "可住",
+                  "净房",
+                  "检查",
+                  "ready"
+                ],
+                "text": "只有状态为可入住的房间，且房型与预订一致、当前无其他在住人、入住区间无其他有效预订占用，前台才可办理入住。须完成人工身份核验确认。此演示不采集证件号码。",
+                "score": 11
+              },
+              {
+                "id": "P05",
+                "title": "预订分房与冲突",
+                "tags": [
+                  "预订",
+                  "分房",
+                  "冲突",
+                  "双床",
+                  "大床",
+                  "续住"
+                ],
+                "text": "分房必须匹配预订房型，禁止给日期区间重叠的有效预订分配同一房间。区间按入住日包含、离店日不包含处理。清扫中房间可作到店前待准备分配，但当天办理入住时仍须可入住。",
+                "score": 11
+              },
+              {
+                "id": "P02",
+                "title": "退房与清扫交接",
+                "tags": [
+                  "退房",
+                  "清扫",
+                  "脏房",
+                  "保洁"
+                ],
+                "text": "前台办理退房后，房态必须变为待清扫，自动产生清扫任务。客房人员开始清扫后变为清扫中。完成清扫必须勾选布草、卫浴、遗留物检查，之后进入待复核，不能直接置为可入住。",
+                "score": 2
+              }
+            ]
+          },
+          {
+            "kind": "model",
+            "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+            "turn": 1,
+            "elapsedMs": 513,
+            "raw": "前台需确认该房态为可入住，并完成人工身份核验，确保符合预订条件后方可办理入住。",
+            "usage": {
+              "prompt_tokens": 400,
+              "completion_tokens": 26,
+              "total_tokens": 426,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 400,
+          "completion_tokens": 26,
+          "total_tokens": 426,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "待清扫房间",
+      "question": "102 房现在可以入住吗？",
+      "at": "2026-12-10T05:00:19.944Z",
+      "status": "passed",
+      "checks": [
+        "程序查询结果符合快照",
+        "真实模型返回非空回答",
+        "制度引用通过编排校验",
+        "业务快照未修改"
+      ],
+      "result": {
+        "answer": "房态核对（程序结果）\n102号房 · 大床房 · 待清扫\n\nAI 建议\n前台需确认该房态为可入住，并完成人工身份核验，确保房型与预订一致，当前无其他在住人，且入住区间无其他有效预订占用。",
+        "citations": [],
+        "provider": "llm",
+        "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+        "status": "succeeded",
+        "trace": [
+          {
+            "kind": "tool",
+            "tool": "query_rooms",
+            "arguments": {
+              "roomId": "102"
+            },
+            "result": [
+              {
+                "id": "102",
+                "type": "大床房",
+                "status": "待清扫",
+                "note": ""
+              }
+            ]
+          },
+          {
+            "kind": "tool",
+            "tool": "search_policy",
+            "arguments": {
+              "query": "102 房现在可以入住吗？"
+            },
+            "result": [
+              {
+                "id": "P01",
+                "title": "净房放行与入住",
+                "tags": [
+                  "入住",
+                  "可住",
+                  "净房",
+                  "检查",
+                  "ready"
+                ],
+                "text": "只有状态为可入住的房间，且房型与预订一致、当前无其他在住人、入住区间无其他有效预订占用，前台才可办理入住。须完成人工身份核验确认。此演示不采集证件号码。",
+                "score": 9
+              },
+              {
+                "id": "P02",
+                "title": "退房与清扫交接",
+                "tags": [
+                  "退房",
+                  "清扫",
+                  "脏房",
+                  "保洁"
+                ],
+                "text": "前台办理退房后，房态必须变为待清扫，自动产生清扫任务。客房人员开始清扫后变为清扫中。完成清扫必须勾选布草、卫浴、遗留物检查，之后进入待复核，不能直接置为可入住。",
+                "score": 1
+              },
+              {
+                "id": "P03",
+                "title": "主管复核放行",
+                "tags": [
+                  "复核",
+                  "放行",
+                  "主管",
+                  "净房"
+                ],
+                "text": "主管确认清扫检查记录齐全后才能将待复核房间置为可入住。复核不通过时退回待清扫并说明原因。房态每次变更需记录操作角色、前后状态、时间和说明。",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "kind": "model",
+            "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+            "turn": 1,
+            "elapsedMs": 247,
+            "raw": "前台需确认该房态为可入住，并完成人工身份核验，确保房型与预订一致，当前无其他在住人，且入住区间无其他有效预订占用。",
+            "usage": {
+              "prompt_tokens": 392,
+              "completion_tokens": 40,
+              "total_tokens": 432,
+              "prompt_tokens_details": {
+                "cached_tokens": 88
+              }
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 392,
+          "completion_tokens": 40,
+          "total_tokens": 432,
+          "prompt_tokens_details": {
+            "cached_tokens": 88
+          }
+        }
+      }
+    },
+    {
+      "name": "预订入住核验",
+      "question": "B004 预订现在能入住 102 房吗？",
+      "at": "2026-12-10T05:00:20.191Z",
+      "status": "passed",
+      "checks": [
+        "程序查询结果符合快照",
+        "真实模型返回非空回答",
+        "制度引用通过编排校验",
+        "业务快照未修改"
+      ],
+      "result": {
+        "answer": "房态核对（程序结果）\n预订 B004 · 房间 102\n房间待清扫，还不能入住；尚未确认人工身份核验。最终入住须由前台核验并确认。\n\nAI 建议\n请前台核对并确认该房间状态，确保其符合入住条件后方可办理入住。",
+        "citations": [],
+        "provider": "llm",
+        "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+        "status": "succeeded",
+        "trace": [
+          {
+            "kind": "tool",
+            "tool": "check_arrival",
+            "arguments": {
+              "bookingId": "B004",
+              "roomId": "102"
+            },
+            "result": {
+              "ok": false,
+              "issues": [
+                "房间待清扫，还不能入住",
+                "尚未确认人工身份核验"
+              ],
+              "bookingId": "B004",
+              "roomId": "102",
+              "policyIds": [
+                "P01",
+                "P05"
+              ]
+            }
+          },
+          {
+            "kind": "tool",
+            "tool": "search_policy",
+            "arguments": {
+              "query": "B004 预订现在能入住 102 房吗？"
+            },
+            "result": [
+              {
+                "id": "P01",
+                "title": "净房放行与入住",
+                "tags": [
+                  "入住",
+                  "可住",
+                  "净房",
+                  "检查",
+                  "ready"
+                ],
+                "text": "只有状态为可入住的房间，且房型与预订一致、当前无其他在住人、入住区间无其他有效预订占用，前台才可办理入住。须完成人工身份核验确认。此演示不采集证件号码。",
+                "score": 10
+              },
+              {
+                "id": "P05",
+                "title": "预订分房与冲突",
+                "tags": [
+                  "预订",
+                  "分房",
+                  "冲突",
+                  "双床",
+                  "大床",
+                  "续住"
+                ],
+                "text": "分房必须匹配预订房型，禁止给日期区间重叠的有效预订分配同一房间。区间按入住日包含、离店日不包含处理。清扫中房间可作到店前待准备分配，但当天办理入住时仍须可入住。",
+                "score": 10
+              },
+              {
+                "id": "P06",
+                "title": "权限与数据边界",
+                "tags": [
+                  "权限",
+                  "角色",
+                  "数据",
+                  "隐私",
+                  "AI"
+                ],
+                "text": "前台负责预订、入住、退房和取消；客房负责清扫；主管负责检查放行与维修。AI 只可使用只读工具查询房态、检查入住条件和检索制度，不能执行入住或放行。演示角色切换仅用于教学，不是生产身份认证。",
+                "score": 2
+              }
+            ]
+          },
+          {
+            "kind": "model",
+            "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+            "turn": 1,
+            "elapsedMs": 173,
+            "raw": "请前台核对并确认该房间状态，确保其符合入住条件后方可办理入住。",
+            "usage": {
+              "prompt_tokens": 444,
+              "completion_tokens": 21,
+              "total_tokens": 465,
+              "prompt_tokens_details": {
+                "cached_tokens": 88
+              }
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 444,
+          "completion_tokens": 21,
+          "total_tokens": 465,
+          "prompt_tokens_details": {
+            "cached_tokens": 88
+          }
+        }
+      }
+    },
+    {
+      "name": "交班优先事项",
+      "question": "今天交班要关注哪些房间？",
+      "at": "2026-12-10T05:00:20.364Z",
+      "status": "passed",
+      "checks": [
+        "程序查询结果符合快照",
+        "真实模型返回非空回答",
+        "制度引用通过编排校验",
+        "业务快照未修改"
+      ],
+      "result": {
+        "answer": "房态核对（程序结果）\n今日待到店 3 单，清扫 3 间，待复核 1 间，维修 1 间。\n\nAI 建议\n请前台核对并确认所有房间状态，确保符合制度要求后方可办理入住。",
+        "citations": [],
+        "provider": "llm",
+        "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+        "status": "succeeded",
+        "trace": [
+          {
+            "kind": "tool",
+            "tool": "handover",
+            "arguments": {},
+            "result": {
+              "arrivals": [
+                {
+                  "id": "B004",
+                  "guest": "示例住客丁",
+                  "type": "大床房",
+                  "roomId": "102",
+                  "arrival": "2026-12-10",
+                  "departure": "2026-12-12",
+                  "status": "reserved",
+                  "note": "模拟预订",
+                  "roomStatus": "dirty"
+                },
+                {
+                  "id": "B005",
+                  "guest": "示例住客戊",
+                  "type": "家庭房",
+                  "roomId": "103",
+                  "arrival": "2026-12-10",
+                  "departure": "2026-12-11",
+                  "status": "reserved",
+                  "note": "模拟预订",
+                  "roomStatus": "ready"
+                },
+                {
+                  "id": "B006",
+                  "guest": "示例住客己",
+                  "type": "双床房",
+                  "roomId": null,
+                  "arrival": "2026-12-10",
+                  "departure": "2026-12-12",
+                  "status": "reserved",
+                  "note": "模拟预订",
+                  "roomStatus": "unassigned"
+                }
+              ],
+              "cleaning": [
+                {
+                  "id": "102",
+                  "floor": 1,
+                  "type": "大床房",
+                  "status": "dirty",
+                  "note": "",
+                  "version": 0,
+                  "urgent": true
+                },
+                {
+                  "id": "104",
+                  "floor": 1,
+                  "type": "双床房",
+                  "status": "cleaning",
+                  "note": "",
+                  "version": 0,
+                  "urgent": false
+                },
+                {
+                  "id": "204",
+                  "floor": 2,
+                  "type": "双床房",
+                  "status": "dirty",
+                  "note": "",
+                  "version": 0,
+                  "urgent": false
+                }
+              ],
+              "inspection": [
+                {
+                  "id": "201",
+                  "floor": 2,
+                  "type": "双床房",
+                  "status": "inspection",
+                  "note": "",
+                  "version": 0
+                }
+              ],
+              "maintenance": [
+                {
+                  "id": "106",
+                  "floor": 1,
+                  "type": "家庭房",
+                  "status": "maintenance",
+                  "note": "空调检修",
+                  "version": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "tool",
+            "tool": "search_policy",
+            "arguments": {
+              "query": "今天交班要关注哪些房间？"
+            },
+            "result": [
+              {
+                "id": "P01",
+                "title": "净房放行与入住",
+                "tags": [
+                  "入住",
+                  "可住",
+                  "净房",
+                  "检查",
+                  "ready"
+                ],
+                "text": "只有状态为可入住的房间，且房型与预订一致、当前无其他在住人、入住区间无其他有效预订占用，前台才可办理入住。须完成人工身份核验确认。此演示不采集证件号码。",
+                "score": 1
+              },
+              {
+                "id": "P03",
+                "title": "主管复核放行",
+                "tags": [
+                  "复核",
+                  "放行",
+                  "主管",
+                  "净房"
+                ],
+                "text": "主管确认清扫检查记录齐全后才能将待复核房间置为可入住。复核不通过时退回待清扫并说明原因。房态每次变更需记录操作角色、前后状态、时间和说明。",
+                "score": 1
+              },
+              {
+                "id": "P04",
+                "title": "维修房管理",
+                "tags": [
+                  "维修",
+                  "故障",
+                  "空调",
+                  "maintenance"
+                ],
+                "text": "非在住房间可由主管置为维修中，并填写原因；维修中房间禁止入住。维修完成后进入待复核，必须通过主管检查后再放行。在住房发生故障应先人工协调住客和换房，本演示不自动改动在住记录。",
+                "score": 1
+              }
+            ]
+          },
+          {
+            "kind": "model",
+            "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+            "turn": 1,
+            "elapsedMs": 198,
+            "raw": "请前台核对并确认所有房间状态，确保符合制度要求后方可办理入住。",
+            "usage": {
+              "prompt_tokens": 731,
+              "completion_tokens": 20,
+              "total_tokens": 751,
+              "prompt_tokens_details": {
+                "cached_tokens": 88
+              }
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 731,
+          "completion_tokens": 20,
+          "total_tokens": 751,
+          "prompt_tokens_details": {
+            "cached_tokens": 88
+          }
+        }
+      }
+    }
+  ]
+}
