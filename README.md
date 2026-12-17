@@ -6,6 +6,8 @@
 
 ## 在线演示
 
+[打开老师演示版（含岗位登录）](https://17386007248-lang.github.io/hotel-room-coordination/classroom.html)。页面有公开演示密码，仅使用模拟数据。
+
 [打开酒店房态与入住协同](https://17386007248-lang.github.io/hotel-room-coordination/)。业务操作可直接使用，AI 分析需按下方说明加载模型或配置接口。
 
 GitHub Pages 发布 `dist/`，每次推送 `main` 后会先执行测试，再自动部署。演示数据保存在当前浏览器，各设备独立。
