@@ -60,6 +60,8 @@ npm start
 
 ## 测试
 
+[查看综合项目安全测试报告](docs/security-assessment.md)：SBOM、SCA、OpenSSF Scorecard 与整改建议。
+
 ```sh
 npm test
 ```
