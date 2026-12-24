@@ -1,6 +1,6 @@
 {
   "kind": "browser_acceptance",
-  "started": "2026-12-10T05:03:19.929Z",
+  "started": "2026-12-24T03:42:44.864Z",
   "engine": "Chromium",
   "channel": "chrome",
   "scope": "隔离的模拟数据；AI 接口异常与成功均为桩接口，真实模型见 llm-acceptance.json。",
@@ -32,12 +32,16 @@
     {
       "name": "手机宽度可查看房态与切换页面",
       "status": "passed"
+    },
+    {
+      "name": "接口保存不冒充连接成功，刷新可继续验证且失败后能重试",
+      "status": "passed"
     }
   ],
-  "browserVersion": "158.0.8127.108",
-  "expected": 7,
-  "ended": "2026-12-10T05:03:22.821Z",
-  "passed": 7,
-  "total": 7,
+  "browserVersion": "159.0.8154.113",
+  "expected": 8,
+  "ended": "2026-12-24T03:42:48.987Z",
+  "passed": 8,
+  "total": 8,
   "status": "passed"
 }
