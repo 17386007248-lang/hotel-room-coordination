@@ -1,0 +1,47 @@
+{
+  "kind": "browser_acceptance",
+  "started": "2026-12-24T03:42:44.864Z",
+  "engine": "Chromium",
+  "channel": "chrome",
+  "scope": "隔离的模拟数据；AI 接口异常与成功均为桩接口，真实模型见 llm-acceptance.json。",
+  "cases": [
+    {
+      "name": "脏房拦截 → 清扫 → 主管放行 → 入住 → 刷新持久化 → 导出",
+      "status": "passed"
+    },
+    {
+      "name": "前台不能替客房开始清扫",
+      "status": "passed"
+    },
+    {
+      "name": "规则检索区分指定房间、预订核验和未知房间",
+      "status": "passed"
+    },
+    {
+      "name": "桩模型：成功、HTTP失败、空回答与错误引用都正确记录",
+      "status": "passed"
+    },
+    {
+      "name": "跨午夜自动更新日期并关闭旧表单，过期入住被阻止且记录不重置",
+      "status": "passed"
+    },
+    {
+      "name": "同一浏览器两个标签页同步已提交的房态",
+      "status": "passed"
+    },
+    {
+      "name": "手机宽度可查看房态与切换页面",
+      "status": "passed"
+    },
+    {
+      "name": "接口保存不冒充连接成功，刷新可继续验证且失败后能重试",
+      "status": "passed"
+    }
+  ],
+  "browserVersion": "159.0.8154.113",
+  "expected": 8,
+  "ended": "2026-12-24T03:42:48.987Z",
+  "passed": 8,
+  "total": 8,
+  "status": "passed"
+}

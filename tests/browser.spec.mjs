@@ -18,7 +18,7 @@ before(async()=>{
 });
 after(async()=>{
   if(browser)await browser.close();if(server)server.kill();
-  evidence.expected=7;evidence.ended=new Date().toISOString();evidence.passed=evidence.cases.filter(x=>x.status==='passed').length;evidence.total=evidence.cases.length;evidence.status=evidence.passed===evidence.expected?'passed':'failed';
+  evidence.expected=8;evidence.ended=new Date().toISOString();evidence.passed=evidence.cases.filter(x=>x.status==='passed').length;evidence.total=evidence.cases.length;evidence.status=evidence.passed===evidence.expected?'passed':'failed';
   await fs.writeFile(new URL('../evidence/browser-acceptance.json',import.meta.url),JSON.stringify(evidence,null,2)+'\n');
 });
 const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('qiyun-hotel-v1')));
@@ -112,3 +112,22 @@ scenario('手机宽度可查看房态与切换页面',async page=>{
   await page.getByRole('button',{name:'智能协同助手',exact:true}).click();await expect(page.locator('#question')).toBeVisible();
   await page.screenshot({path:new URL('../evidence/screenshots/mobile.png',import.meta.url).pathname,fullPage:true});
 },{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+
+scenario('接口保存不冒充连接成功，刷新可继续验证且失败后能重试',async page=>{
+  await page.goto(base);await page.getByRole('button',{name:'智能协同助手',exact:true}).click();
+  await page.locator('#settings-open').click();await page.locator('#model-mode').selectOption('openai');
+  await page.locator('[name="endpoint"]').fill('http://127.0.0.1:18767/v1/chat/completions');
+  await page.locator('[name="model"]').fill('status-test-stub');await page.locator('[name="apiKey"]').fill('test-only-not-a-real-key');
+  await page.getByRole('button',{name:'保存接口设置',exact:true}).click();
+  await expect(page.locator('.model-state')).toContainText('尚未验证');
+  assert(!JSON.stringify(await page.evaluate(()=>({...localStorage}))).includes('test-only-not-a-real-key'));
+  await page.reload();await page.getByRole('button',{name:'智能协同助手',exact:true}).click();
+  await expect(page.locator('.model-state')).toContainText('尚未验证');
+  let calls=0;
+  await page.route('http://127.0.0.1:18767/**',route=>{calls++;assert.equal(route.request().headers().authorization,undefined);return route.fulfill({status:calls===1?503:200,contentType:'application/json',body:JSON.stringify({choices:[{message:{content:'请前台核验身份并确认房态。'}}]})});});
+  await page.locator('#question').fill('102 房现在可以入住吗？');
+  await page.getByRole('button',{name:'AI 分析',exact:true}).click();await expect(page.locator('.model-state')).toContainText('调用失败');
+  await page.getByRole('button',{name:'AI 分析',exact:true}).click();await expect(page.locator('.model-state')).toContainText('最近调用成功');
+  assert.equal(calls,2);assert.equal((await state(page)).agentRuns[0].status,'succeeded');
+  await page.screenshot({path:new URL('../evidence/screenshots/model-status.png',import.meta.url).pathname,fullPage:true});
+});
