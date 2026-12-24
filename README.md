@@ -60,6 +60,8 @@ npm start
 
 ## 测试
 
+[雷子恒 f25016326：测试工具使用报告](docs/f25016326_雷子恒_测试工具使用报告.md)：12月24日实际操作、40项自动测试、8项浏览器验收及命名证据。
+
 [查看综合项目安全测试报告](docs/security-assessment.md)：SBOM、SCA、OpenSSF Scorecard 与整改建议。
 
 ```sh
@@ -73,7 +75,7 @@ npm test
 需要复现浏览器验收时，在项目目录安装开发依赖与浏览器：
 
 ```sh
-npm install
+npm ci
 npx playwright install chromium
 npm run test:browser
 ```

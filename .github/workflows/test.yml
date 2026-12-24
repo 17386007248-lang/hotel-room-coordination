@@ -22,4 +22,3 @@ jobs:
           path: |
             evidence/browser-acceptance.json
             evidence/screenshots/
-
