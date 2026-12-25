@@ -18,7 +18,7 @@ before(async()=>{
 });
 after(async()=>{
   if(browser)await browser.close();if(server)server.kill();
-  evidence.expected=8;evidence.ended=new Date().toISOString();evidence.passed=evidence.cases.filter(x=>x.status==='passed').length;evidence.total=evidence.cases.length;evidence.status=evidence.passed===evidence.expected?'passed':'failed';
+  evidence.expected=10;evidence.ended=new Date().toISOString();evidence.passed=evidence.cases.filter(x=>x.status==='passed').length;evidence.total=evidence.cases.length;evidence.status=evidence.passed===evidence.expected?'passed':'failed';
   await fs.writeFile(new URL('../evidence/browser-acceptance.json',import.meta.url),JSON.stringify(evidence,null,2)+'\n');
 });
 const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('qiyun-hotel-v1')));
@@ -130,4 +130,50 @@ scenario('接口保存不冒充连接成功，刷新可继续验证且失败后�
   await page.getByRole('button',{name:'AI 分析',exact:true}).click();await expect(page.locator('.model-state')).toContainText('最近调用成功');
   assert.equal(calls,2);assert.equal((await state(page)).agentRuns[0].status,'succeeded');
   await page.screenshot({path:new URL('../evidence/screenshots/model-status.png',import.meta.url).pathname,fullPage:true});
+});
+
+scenario('退房提醒跨日、交班导出、前台确认与清扫任务同步',async page=>{
+  await page.clock.install({time:new Date('2026-12-25T23:59:50+08:00')});
+  await page.goto(base);
+  const panel=page.locator('.departures');
+  await expect(panel.locator('.mini-row')).toHaveCount(2);
+  await expect(page.locator('.room[data-id="101"]')).toContainText('今日应退');
+  await page.clock.fastForward(40000);
+  await expect(page.locator('.room[data-id="101"]')).toContainText('逾期未退');
+  await expect(page.locator('.room[data-id="202"]')).toContainText('今日应退');
+  await page.locator('[data-view="handover"]').click();
+  await expect(panel.locator('.mini-row')).toHaveCount(3);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'交班页面横向溢出');
+  const ready=page.waitForEvent('download');
+  await page.locator('[data-action="export-handover"]').click();
+  const report=await fs.readFile(await (await ready).path(),'utf8');
+  assert.match(report,/101 房 · 逾期未退 · 计划离店 2026-12-25/);
+  assert.match(report,/202 房 · 今日应退 · 计划离店 2026-12-26/);
+  await page.clock.fastForward(5000);
+  await expect(page.locator("#toast")).toHaveCSS("opacity","0");
+  await page.screenshot({path:new URL('../evidence/screenshots/departures.png',import.meta.url).pathname,fullPage:true});
+  await panel.getByRole('button',{name:'办理 101 房退房'}).click();
+  await page.locator('#note-form [name="note"]').fill('离店已核实');
+  await page.locator('#note-form button').click();
+  await expect(panel).not.toContainText('101 房');
+  await expect(page.locator('.handover-grid')).toContainText('101 · 待清扫');
+  assert.equal((await state(page)).audit[0].action,'checkout');
+},{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+
+scenario('老师演示版按岗位展示退房按钮，前台可从提醒办理退房',async(page,context)=>{
+  for(const role of ['housekeeping','supervisor','frontdesk']){
+    const tab=role==='frontdesk'?page:await context.newPage();
+    await tab.goto(base+'/classroom.html');
+    await tab.locator('[name="account"]').fill(role);
+    await tab.locator('[name="password"]').fill('QiyunDemo2026');
+    await tab.locator('#staff-login button').click();
+    await expect(tab.locator('.departures')).toContainText('今日应退');
+    await expect(tab.locator('.departures button')).toHaveCount(role==='frontdesk'?2:0);
+    if(tab!==page)await tab.close();
+  }
+  await page.getByRole('button',{name:'办理 101 房退房'}).click();
+  await page.locator('#note-form [name="note"]').fill('演示退房');
+  await page.locator('#note-form button').click();
+  await expect(page.locator('.room[data-id="101"]')).toContainText('待清扫');
+  await expect(page.locator('.departures .mini-row')).toHaveCount(1);
 });

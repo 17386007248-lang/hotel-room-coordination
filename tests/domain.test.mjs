@@ -36,3 +36,27 @@ test('检索工具与模型回答构成闭环（桩模型，仅验证编排）',
 test('空模型输出明确失败，不能伪造成功',async()=>{await assert.rejects(()=>runAgent('入住',fresh(),today,async()=>({choices:[{message:{content:''}}]}),'test-stub'),/为空/);});
 test('未知角色不能触发业务操作',()=>blocked(()=>act(fresh(),{type:'checkout',roomId:'101'},'intruder'),'FORBIDDEN'));
 test('格式归一化不改变模型返回的房号与制度编号',()=>{const p=parseReply('{"answer":{"id":"105","status":"可入住"},"citations":[P01,P05]}');assert(p.answer.includes('105'));assert.deepEqual(p.citations,['P01','P05']);assert.equal(p.normalizations.length,2);});
+
+test('只提醒到期的在住客房，不改变业务数据或带入住客信息',()=>{
+  const s=fresh(),before=structuredClone(s);
+  assert.deepEqual(handover(s,today).departures,['101','205'].map(roomId=>({
+    roomId,departure:today,overdue:false,arrivalToday:false
+  })));
+  assert.deepEqual(s,before);
+});
+test('跨日未退房按离店日期排列，逾期不会自动变成待清扫',()=>{
+  const s=fresh(),report=handover(s,'2026-12-04');
+  assert.deepEqual(report.departures.map(d=>[d.roomId,d.overdue]),[['101',true],['205',true],['202',false]]);
+  assert.equal(report.cleaning.some(r=>r.id==='101'),false);
+  assert.equal(s.rooms[0].status,'occupied');
+});
+test('同日接房优先提示，确认退房后转为紧急清扫，清扫前仍禁止入住',()=>{
+  let s=act(fresh(),{type:'assign',bookingId:'B006',roomId:'101'});
+  assert.equal(handover(s,today).departures[0].arrivalToday,true);
+  s=act(s,{type:'checkout',roomId:'101'});
+  const report=handover(s,today);
+  assert.deepEqual(report.departures.map(d=>d.roomId),['205']);
+  assert.equal(report.cleaning.find(r=>r.id==='101').urgent,true);
+  blocked(()=>act(s,{type:'checkin',bookingId:'B006',roomId:'101',identity:true}),'CHECKIN_BLOCKED');
+  assert.deepEqual(handover(act(s,{type:'checkout',roomId:'205'}),today).departures,[]);
+});
