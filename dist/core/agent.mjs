@@ -5,8 +5,22 @@ export function runTool(name,args,state,today){
   if(!TOOL_NAMES.includes(name))throw new Error('不允许的工具。AI 仅能使用只读工具。');
   if(name==='query_rooms')return state.rooms.filter(r=>(!args.roomId||r.id===args.roomId)&&(!args.status||r.status===args.status)&&(!args.type||r.type===args.type)).map(r=>({id:r.id,type:r.type,status:STATUS[r.status],note:r.note}));
   if(name==='search_policy')return searchPolicy(String(args.query||'入住清扫复核'),3).map(({id,title,text})=>({id,title,text}));
-  if(name==='handover')return handover(state,today);
+  if(name==='handover'){
+    const report=handover(state,today);
+    if(args?.scope!=='departures')return report;
+    const departures=report.departures.filter(d=>
+      (!args.roomId||d.roomId===args.roomId)&&
+      (!args.type||state.rooms.some(r=>r.id===d.roomId&&r.type===args.type)));
+    return {departures};
+  }
   return checkArrival(state,String(args.bookingId||''),String(args.roomId||''),today,false);
+}
+function departureFacts(departures){
+  const summary=overdue=>{
+    const rooms=departures.filter(d=>d.overdue===overdue).map(d=>d.roomId+(d.arrivalToday?'（今日有到店）':''));
+    return (overdue?'逾期未退':'今日应退')+' '+rooms.length+' 间'+(rooms.length?'：'+rooms.join('、'):'');
+  };
+  return summary(true)+'，'+summary(false)+'。';
 }
 function queryQuestion(question,state,today){
   const roomId=question.match(/\b\d{3}\b/)?.[0];
@@ -16,8 +30,12 @@ function queryQuestion(question,state,today){
   let tool='query_rooms',args=roomId?{roomId}:{...(type?{type}:{}),...(status?{status}:{})};
   if(bookingId){const b=state.bookings.find(b=>b.id.toLowerCase()===bookingId.toLowerCase());tool='check_arrival';args={bookingId:b?.id||bookingId,roomId:roomId||b?.roomId||''};}
   else if(/交班|交接|待办/.test(question)){tool='handover';args={};}
+  else if(/应退|未退|逾期|退房|离店/.test(question)){
+    tool='handover';args={scope:'departures',roomId,type};
+  }
   const result=runTool(tool,args,state,today);
-  const factsText=tool==='query_rooms'?(result.length?result.map(r=>r.id+'号房 · '+r.type+' · '+r.status).join('\n'):'当前没有满足查询条件的房间。'):tool==='check_arrival'?`预订 ${args.bookingId} · 房间 ${args.roomId||'未分房'}\n${result.issues.join('；')}。最终入住须由前台核验并确认。`:`今日待到店 ${result.arrivals.length} 单，清扫 ${result.cleaning.length} 间，待复核 ${result.inspection.length} 间，维修 ${result.maintenance.length} 间。`;
+  if(args.scope==='departures')return {tool,args,result,factsText:departureFacts(result.departures)};
+  const factsText=tool==='query_rooms'?(result.length?result.map(r=>r.id+'号房 · '+r.type+' · '+r.status).join('\n'):'当前没有满足查询条件的房间。'):tool==='check_arrival'?`预订 ${args.bookingId} · 房间 ${args.roomId||'未分房'}\n${result.issues.join('；')}。最终入住须由前台核验并确认。`:`今日待到店 ${result.arrivals.length} 单，清扫 ${result.cleaning.length} 间，待复核 ${result.inspection.length} 间，维修 ${result.maintenance.length} 间。\n${departureFacts(result.departures)}`;
   return {tool,args,result,factsText};
 }
 export function ruleAnswer(question,state,today){

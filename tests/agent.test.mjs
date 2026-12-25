@@ -47,3 +47,21 @@ test('交班问题读取交接清单并保留紧急清扫标记',async()=>{
   const r=await runAgent('今天交班要关注什么',initialState(today),today,reply('先处理到店房间。'),'test-stub');
   assert.equal(r.trace[0].tool,'handover');assert.equal(r.trace[0].result.cleaning.find(r=>r.id==='102').urgent,true);
 });
+
+test('退房查询可按房号或房型筛选，工具结果不带住客代称',()=>{
+  const s=initialState(today);
+  for(const q of ['大床房有哪些今天应退？','205 房今天退房吗？']){
+    const r=ruleAnswer(q,s,today);
+    assert.match(r.answer,/今日应退 1 间：205/);
+    assert.deepEqual(Object.keys(r.trace[0].result),['departures']);
+    assert.doesNotMatch(JSON.stringify(r.trace[0].result),/guest|住客/);
+  }
+  assert.match(ruleAnswer('202 房今日应退吗？',s,today).answer,/今日应退 0 间/);
+});
+test('交班与退房查询共享逾期清单，桩模型不能代办退房',async()=>{
+  const s=initialState(today),before=structuredClone(s);
+  const r=await runAgent('有哪些逾期未退的房间？',s,'2026-12-11',reply('请前台核实。'),'test-stub');
+  assert.match(r.answer,/逾期未退 2 间：101、205，今日应退 1 间：202/);
+  assert.deepEqual(r.trace[0].result.departures,ruleAnswer('交班',s,'2026-12-11').trace[0].result.departures);
+  assert.deepEqual(s,before);
+});

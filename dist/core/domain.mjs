@@ -108,5 +108,12 @@ export function assertInvariants(state){
 }
 export function handover(state,today=localDate()){
   const arrivals=state.bookings.filter(b=>b.arrival===today&&b.status==='reserved');
-  return {arrivals:arrivals.map(b=>({...b,roomStatus:state.rooms.find(r=>r.id===b.roomId)?.status||'unassigned'})),cleaning:state.rooms.filter(r=>['dirty','cleaning'].includes(r.status)).map(r=>({...r,urgent:arrivals.some(b=>b.roomId===r.id)})),inspection:state.rooms.filter(r=>r.status==='inspection'),maintenance:state.rooms.filter(r=>r.status==='maintenance')};
+  const departures=state.bookings
+    .filter(b=>b.status==='checked_in'&&b.departure<=today)
+    .map(b=>({
+      roomId:b.roomId,departure:b.departure,overdue:b.departure<today,
+      arrivalToday:arrivals.some(a=>a.roomId===b.roomId)
+    }))
+    .sort((a,b)=>a.departure.localeCompare(b.departure)||Number(b.arrivalToday)-Number(a.arrivalToday)||a.roomId.localeCompare(b.roomId));
+  return {departures,arrivals:arrivals.map(b=>({...b,roomStatus:state.rooms.find(r=>r.id===b.roomId)?.status||'unassigned'})),cleaning:state.rooms.filter(r=>['dirty','cleaning'].includes(r.status)).map(r=>({...r,urgent:arrivals.some(b=>b.roomId===r.id)})),inspection:state.rooms.filter(r=>r.status==='inspection'),maintenance:state.rooms.filter(r=>r.status==='maintenance')};
 }
