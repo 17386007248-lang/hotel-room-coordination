@@ -4,6 +4,12 @@
 
 作者：雷子恒。酒店和住客均为模拟数据。
 
+## 六框架交班助手
+
+[查看运行方法与三份实测记录](workflow/README.md) · [查看 Dify 工作流](workflow/handover.yml) · [查看 101 房退房后的交班卡](workflow/after-checkout.json)
+
+LangChain 读取网页导出的房态，LangGraph 编排步骤，LlamaIndex 检索制度，CrewAI 组织前台和主管复核，LiteLLM 调用本地 Qwen，Dify 工作流通过 Graphon 在本机生成交班卡。该功能需在本地运行 Python，在线演示页提供数据导出。
+
 ## 在线演示
 
 [打开老师演示版（含岗位登录）](https://17386007248-lang.github.io/hotel-room-coordination/classroom.html)。页面有公开演示密码，仅使用模拟数据。

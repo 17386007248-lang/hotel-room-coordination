@@ -1,0 +1,56 @@
+kind: app
+version: 0.3.0
+app:
+  name: 栖云值班交接
+  mode: workflow
+  description: 根据待办、制度与主管复核建议输出人工交接卡
+  icon: 🏨
+  icon_background: '#E4F1EA'
+dependencies: []
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    viewport: {x: 0, y: 0, zoom: 1}
+    nodes:
+      - id: '1001'
+        type: custom
+        position: {x: 20, y: 100}
+        data:
+          title: 接收交接资料
+          type: start
+          variables:
+            - {variable: facts, label: 房态, type: paragraph, required: true, max_length: 4000}
+            - {variable: advice, label: 复核建议, type: paragraph, required: true, max_length: 2000}
+            - {variable: sources, label: 制度, type: text-input, required: true, max_length: 200}
+            - {variable: urgent, label: 优先事项, type: text-input, required: true, max_length: 100}
+      - id: '1002'
+        type: custom
+        position: {x: 340, y: 100}
+        data:
+          title: 生成交接卡
+          type: template-transform
+          variables:
+            - {variable: facts, value_selector: ['1001', facts]}
+            - {variable: advice, value_selector: ['1001', advice]}
+            - {variable: sources, value_selector: ['1001', sources]}
+            - {variable: urgent, value_selector: ['1001', urgent]}
+          template: |-
+            栖云酒店 · {{ urgent }}
+            {{ facts }}
+            主管建议（待人工确认）
+            {{ advice }}
+            依据 {{ sources }}
+            前台确认退房后才可清扫，主管复核通过后才能安排入住。
+      - id: '1003'
+        type: custom
+        position: {x: 660, y: 100}
+        data:
+          title: 输出待签核交班单
+          type: end
+          outputs:
+            - {variable: card, value_selector: ['1002', output], value_type: string}
+    edges:
+      - {id: e1, source: '1001', sourceHandle: source, target: '1002', targetHandle: target, type: custom, data: {sourceType: start, targetType: template-transform}}
+      - {id: e2, source: '1002', sourceHandle: source, target: '1003', targetHandle: target, type: custom, data: {sourceType: template-transform, targetType: end}}
