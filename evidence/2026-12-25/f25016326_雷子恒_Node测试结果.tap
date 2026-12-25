@@ -1,0 +1,280 @@
+TAP version 13
+# Subtest: 实际 AI 编排拒绝未知制度引用并保留原始输出
+ok 1 - 实际 AI 编排拒绝未知制度引用并保留原始输出
+  ---
+  duration_ms: 5.486083
+  type: 'test'
+  ...
+# Subtest: 模型接口报错后保留查询证据且不改变业务
+ok 2 - 模型接口报错后保留查询证据且不改变业务
+  ---
+  duration_ms: 0.214542
+  type: 'test'
+  ...
+# Subtest: 模型返回 null 时明确报告空回答
+ok 3 - 模型返回 null 时明确报告空回答
+  ---
+  duration_ms: 0.078458
+  type: 'test'
+  ...
+# Subtest: 预订问题调用入住条件检查，脏房和身份核验都被列出
+ok 4 - 预订问题调用入住条件检查，脏房和身份核验都被列出
+  ---
+  duration_ms: 0.13375
+  type: 'test'
+  ...
+# Subtest: 规则检索也针对指定房间，不能用可住房列表代替脏房结果
+ok 5 - 规则检索也针对指定房间，不能用可住房列表代替脏房结果
+  ---
+  duration_ms: 0.112041
+  type: 'test'
+  ...
+# Subtest: 不存在的房间不会退回查询全部房间
+ok 6 - 不存在的房间不会退回查询全部房间
+  ---
+  duration_ms: 0.218334
+  type: 'test'
+  ...
+# Subtest: 再次分析会读取维修后的新快照
+ok 7 - 再次分析会读取维修后的新快照
+  ---
+  duration_ms: 0.64875
+  type: 'test'
+  ...
+# Subtest: 交班问题读取交接清单并保留紧急清扫标记
+ok 8 - 交班问题读取交接清单并保留紧急清扫标记
+  ---
+  duration_ms: 0.168917
+  type: 'test'
+  ...
+# Subtest: 退房查询可按房号或房型筛选，工具结果不带住客代称
+ok 9 - 退房查询可按房号或房型筛选，工具结果不带住客代称
+  ---
+  duration_ms: 0.231417
+  type: 'test'
+  ...
+# Subtest: 交班与退房查询共享逾期清单，桩模型不能代办退房
+ok 10 - 交班与退房查询共享逾期清单，桩模型不能代办退房
+  ---
+  duration_ms: 0.20325
+  type: 'test'
+  ...
+# Subtest: 模拟数据的在住、预订和房态一致
+ok 11 - 模拟数据的在住、预订和房态一致
+  ---
+  duration_ms: 1.040917
+  type: 'test'
+  ...
+# Subtest: 退房到再次入住必须经过清扫和主管复核
+ok 12 - 退房到再次入住必须经过清扫和主管复核
+  ---
+  duration_ms: 0.526708
+  type: 'test'
+  ...
+# Subtest: 前台不能冒充主管放行
+ok 13 - 前台不能冒充主管放行
+  ---
+  duration_ms: 0.166167
+  type: 'test'
+  ...
+# Subtest: 主管不能代替前台办理入住
+ok 14 - 主管不能代替前台办理入住
+  ---
+  duration_ms: 0.072083
+  type: 'test'
+  ...
+# Subtest: 客房不能办理退房
+ok 15 - 客房不能办理退房
+  ---
+  duration_ms: 0.061083
+  type: 'test'
+  ...
+# Subtest: 清扫检查不完整时禁止进入待复核
+ok 16 - 清扫检查不完整时禁止进入待复核
+  ---
+  duration_ms: 0.057458
+  type: 'test'
+  ...
+# Subtest: 脏房禁止入住并保留原状态
+ok 17 - 脏房禁止入住并保留原状态
+  ---
+  duration_ms: 0.072667
+  type: 'test'
+  ...
+# Subtest: 入住前必须确认人工身份核验
+ok 18 - 入住前必须确认人工身份核验
+  ---
+  duration_ms: 0.060042
+  type: 'test'
+  ...
+# Subtest: 房型不匹配时禁止分房
+ok 19 - 房型不匹配时禁止分房
+  ---
+  duration_ms: 0.070208
+  type: 'test'
+  ...
+# Subtest: 相同房间的有效预订不能重叠
+ok 20 - 相同房间的有效预订不能重叠
+  ---
+  duration_ms: 0.146625
+  type: 'test'
+  ...
+# Subtest: 离店日与下一入住日相同不算重叠
+ok 21 - 离店日与下一入住日相同不算重叠
+  ---
+  duration_ms: 0.03325
+  type: 'test'
+  ...
+# Subtest: 过期预订禁止入住
+ok 22 - 过期预订禁止入住
+  ---
+  duration_ms: 0.037833
+  type: 'test'
+  ...
+# Subtest: 未知房间不被当作可入住
+ok 23 - 未知房间不被当作可入住
+  ---
+  duration_ms: 0.027042
+  type: 'test'
+  ...
+# Subtest: 乐观锁阻止旧页面覆盖新操作
+ok 24 - 乐观锁阻止旧页面覆盖新操作
+  ---
+  duration_ms: 0.064
+  type: 'test'
+  ...
+# Subtest: 在住房禁止直接标维修
+ok 25 - 在住房禁止直接标维修
+  ---
+  duration_ms: 0.044375
+  type: 'test'
+  ...
+# Subtest: 维修结束不直接放行
+ok 26 - 维修结束不直接放行
+  ---
+  duration_ms: 0.055292
+  type: 'test'
+  ...
+# Subtest: 主管复核退回时说明必填
+ok 27 - 主管复核退回时说明必填
+  ---
+  duration_ms: 0.042333
+  type: 'test'
+  ...
+# Subtest: 复核退回会重新生成清扫任务
+ok 28 - 复核退回会重新生成清扫任务
+  ---
+  duration_ms: 0.055875
+  type: 'test'
+  ...
+# Subtest: 取消预订后释放分房占用
+ok 29 - 取消预订后释放分房占用
+  ---
+  duration_ms: 0.110417
+  type: 'test'
+  ...
+# Subtest: 不存在的日期不会通过验证
+ok 30 - 不存在的日期不会通过验证
+  ---
+  duration_ms: 0.010208
+  type: 'test'
+  ...
+# Subtest: 住店日期必须有正长度
+ok 31 - 住店日期必须有正长度
+  ---
+  duration_ms: 0.036292
+  type: 'test'
+  ...
+# Subtest: 重复预订编号不覆盖已有数据
+ok 32 - 重复预订编号不覆盖已有数据
+  ---
+  duration_ms: 0.033583
+  type: 'test'
+  ...
+# Subtest: 交班优先项反映当日待清扫分房
+ok 33 - 交班优先项反映当日待清扫分房
+  ---
+  duration_ms: 3.567458
+  type: 'test'
+  ...
+# Subtest: 导入损坏数据时校验拒绝双重在住
+ok 34 - 导入损坏数据时校验拒绝双重在住
+  ---
+  duration_ms: 0.034542
+  type: 'test'
+  ...
+# Subtest: 制度检索可找到清扫复核条款
+ok 35 - 制度检索可找到清扫复核条款
+  ---
+  duration_ms: 0.101208
+  type: 'test'
+  ...
+# Subtest: 规则检索明确标记未调用模型
+ok 36 - 规则检索明确标记未调用模型
+  ---
+  duration_ms: 0.256042
+  type: 'test'
+  ...
+# Subtest: AI 工具白名单拒绝业务写操作
+ok 37 - AI 工具白名单拒绝业务写操作
+  ---
+  duration_ms: 0.026916
+  type: 'test'
+  ...
+# Subtest: 模型引用未知制度编号会失败
+ok 38 - 模型引用未知制度编号会失败
+  ---
+  duration_ms: 0.107667
+  type: 'test'
+  ...
+# Subtest: 检索工具与模型回答构成闭环（桩模型，仅验证编排）
+ok 39 - 检索工具与模型回答构成闭环（桩模型，仅验证编排）
+  ---
+  duration_ms: 0.513792
+  type: 'test'
+  ...
+# Subtest: 空模型输出明确失败，不能伪造成功
+ok 40 - 空模型输出明确失败，不能伪造成功
+  ---
+  duration_ms: 0.093208
+  type: 'test'
+  ...
+# Subtest: 未知角色不能触发业务操作
+ok 41 - 未知角色不能触发业务操作
+  ---
+  duration_ms: 0.023917
+  type: 'test'
+  ...
+# Subtest: 格式归一化不改变模型返回的房号与制度编号
+ok 42 - 格式归一化不改变模型返回的房号与制度编号
+  ---
+  duration_ms: 0.22575
+  type: 'test'
+  ...
+# Subtest: 只提醒到期的在住客房，不改变业务数据或带入住客信息
+ok 43 - 只提醒到期的在住客房，不改变业务数据或带入住客信息
+  ---
+  duration_ms: 0.105834
+  type: 'test'
+  ...
+# Subtest: 跨日未退房按离店日期排列，逾期不会自动变成待清扫
+ok 44 - 跨日未退房按离店日期排列，逾期不会自动变成待清扫
+  ---
+  duration_ms: 0.045459
+  type: 'test'
+  ...
+# Subtest: 同日接房优先提示，确认退房后转为紧急清扫，清扫前仍禁止入住
+ok 45 - 同日接房优先提示，确认退房后转为紧急清扫，清扫前仍禁止入住
+  ---
+  duration_ms: 0.18375
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42.216959
