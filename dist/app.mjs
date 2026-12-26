@@ -3,7 +3,7 @@ import {POLICIES,searchPolicy} from './core/policies.mjs';
 import {runAgent,ruleAnswer} from './core/agent.mjs';
 const KEY='qiyun-hotel-v1',SETTINGS='qiyun-model-v1';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let today=localDate();let role='frontdesk',view='rooms',filter='all',question='',lastAnswer=null,busy=false,engine=null,apiKey='',modelReady=false,connectionStatus='unconfigured',settings={mode:'webllm',model:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',endpoint:'http://127.0.0.1:8767/v1/chat/completions'};
+let today=localDate();let role='frontdesk',view=location.hash==='#handover'?'handover':'rooms',filter='all',question='',lastAnswer=null,busy=false,engine=null,apiKey='',modelReady=false,connectionStatus='unconfigured',settings={mode:'webllm',model:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',endpoint:'http://127.0.0.1:8767/v1/chat/completions'};
 let state;
 try{const raw=localStorage.getItem(KEY);state=raw?JSON.parse(raw):initialState(today);assertInvariants(state);if(!raw)localStorage.setItem(KEY,JSON.stringify(state));}catch(e){state=initialState(today);$('#sync-note').hidden=false;$('#sync-note').textContent='本地数据无法读取。当前显示临时演示数据；请先导出原记录或重置数据。原因：'+e.message;}
 try{const s=JSON.parse(localStorage.getItem(SETTINGS));if(s){settings={...settings,...s};if(settings.mode==='openai'){const u=new URL(settings.endpoint);if(u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname))){modelReady=true;connectionStatus='unverified';}}}}catch{}
@@ -40,7 +40,67 @@ function renderBookings(){const rows=state.bookings.map(b=>`<tr><td><strong>${es
 function renderTasks(){const h=handover(state,today);return page('客房任务','清扫完成后进入待复核，由主管检查后放行。',`<div class="task-list">${state.rooms.filter(r=>['dirty','cleaning','inspection','maintenance'].includes(r.status)).sort((a,b)=>Number(h.cleaning.find(r=>r.id===b.id)?.urgent||false)-Number(h.cleaning.find(r=>r.id===a.id)?.urgent||false)).map(r=>`<article class="panel"><div class="task-header"><span class="task-room">${r.id}</span>${roomStatus(r)}</div><p>${r.type} · ${r.floor} 楼${h.cleaning.find(x=>x.id===r.id)?.urgent?' · <strong class="warning">今日有到店，优先处理</strong>':''}</p><p>${esc(r.note)||'按客房交接制度处理，并记录检查结果。'}</p><div class="task-actions">${r.status==='dirty'?button('开始清扫','start-clean',`data-id="${r.id}"`,'primary'):r.status==='cleaning'?button('完成清扫检查','finish-clean',`data-id="${r.id}"`,'primary'):r.status==='inspection'?button('主管复核','inspect',`data-id="${r.id}"`,'primary'):button('记录维修完成','finish-maintenance',`data-id="${r.id}"`,'primary')}${button('详情','room',`data-id="${r.id}"`)}</div></article>`).join('')||'<p class="empty">所有客房都已准备就绪</p>'}</div>`);}
 function modelStatusText(){if(connectionStatus==='verified')return '模型最近调用成功：'+esc(settings.model);if(connectionStatus==='loaded')return '浏览器本地模型已加载：'+esc(settings.model);if(connectionStatus==='failed')return '上次模型调用失败，请检查接口后重试。';if(connectionStatus==='unverified')return '接口已配置，尚未验证。API Key 不会在刷新后保留。';return '尚未连接模型，可先使用规则检索。';}
 function renderAssistant(){const text=lastAnswer?`<div class="run-label">${lastAnswer.provider==='llm'?'AI 分析 · '+esc(lastAnswer.model):'规则检索 · 本次未调用模型'}</div><div class="answer">${esc(lastAnswer.answer)}</div><div class="source-list">${(lastAnswer.citations||[]).map(id=>`<span class="source-pill">${id} ${esc(POLICIES.find(p=>p.id===id)?.title||'')}</span>`).join('')}</div>${(lastAnswer.snapshotRevision!==state.revision||lastAnswer.snapshotDate!==today)?'<p class="warning subtle">回答后房态已有更新，办理前请重新核对。</p>':''}<details style="margin-top:20px"><summary>查看本次工具与模型记录</summary>${lastAnswer.trace.map(t=>`<div class="trace-item"><strong>${esc(t.tool||'模型第 '+t.turn+' 轮')}</strong><pre>${esc(JSON.stringify(t,null,2))}</pre></div>`).join('')}</details>`:'<div class="empty">输入协同问题，回答会在这里显示。<br>每次分析都保留制度来源与运行记录。</div>';return page('智能协同助手','结合实时房态与制度给建议，所有业务变更仍由人员确认。',`<div class="assistant-layout"><div class="panel"><h2>当前需要协调什么？</h2><div class="model-state">${modelStatusText()} ${button('模型设置','settings','','small')}</div><div class="assistant-form"><textarea id="question" maxlength="1200" placeholder="例如：102 房今天有客人到店，现在可以办理入住吗？">${esc(question)}</textarea><div class="suggestions">${['现在有哪些可入住的大床房？','102 房现在可以入住吗？','今天交班要关注哪些房间？','今天哪些房间应退或逾期未退？'].map(q=>`<button class="suggestion" data-action="suggest" data-question="${q}">${q}</button>`).join('')}</div><div class="assistant-actions">${button(busy?'分析中…':'AI 分析','ask-ai',busy?'disabled':'','primary')}${button('规则检索','ask-rules',busy?'disabled':'')}</div></div><p class="subtle">浏览器模型首次使用需要下载权重。规则检索始终标明未调用模型。</p></div><div class="panel"><h2>协同建议</h2><div id="answer">${text}</div></div></div><div class="panel run-list"><h2>最近运行</h2>${state.agentRuns.slice(0,6).map(r=>`<div class="mini-row"><span class="grow">${esc(r.question)}<div class="subtle">${esc(r.at)} · ${esc(r.model||'规则检索')}</div></span><span class="${r.status==='failed'?'warning':'okay'}">${r.status==='failed'?'失败，未变更业务':r.provider==='rules'?'规则检索':'模型已回答'}</span></div>`).join('')||'<p class="subtle">尚无运行记录</p>'}</div>`);}
-function renderHandover(){const h=handover(state,today);const list=(arr,fn)=>arr.length?arr.map(fn).join(''):'<p class="subtle">暂无</p>';const p=(title,body)=>`<div class="panel"><h2>${title}</h2>${body}</div>`;const rows=state.audit.slice(0,100).map(a=>`<tr><td>${esc(a.at.replace('T',' ').slice(0,19))}</td><td>${ROLES[a.role]}</td><td>${esc(a.target)}</td><td>${esc(a.before||'新建')} → ${esc(a.after)}</td><td>${esc(a.note)||'—'}</td></tr>`).join('');return page('交班记录','按当前房态形成交接清单，保留每一次人员操作。',`<div class="handover-grid">${p('待到店预订',list(h.arrivals,b=>`<div class="mini-row"><span class="grow">${b.id} · ${esc(b.guest)}</span><span>${b.roomId||'未分房'} · ${STATUS[b.roomStatus]||'待安排'}</span></div>`))}${departurePanel(h.departures)}${p('维修中',list(h.maintenance,r=>`<div class="mini-row"><span>${esc(r.id)} 房</span><span class="grow">${esc(r.note)}</span></div>`))}${p('清扫与复核',list([...h.cleaning,...h.inspection],r=>`<div class="mini-row"><span class="grow">${r.id} · ${STATUS[r.status]}</span><span class="warning">${r.urgent?'今日到店优先':''}</span></div>`))}</div><h2 style="font-size:20px">操作留痕</h2><div class="table-wrap"><table><thead><tr><th>时间 UTC</th><th>角色</th><th>对象</th><th>变化</th><th>说明</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty">暂无操作，完成一次业务流程后会生成记录。</td></tr>'}</tbody></table></div>`,button('下载交班清单','export-handover'));}
+const localShift=['localhost','127.0.0.1'].includes(location.hostname);
+const examples=['初始房态','101 房退房后','隔日交班'];
+let shiftResult=null, shiftError='', shiftWaiting=false;
+function shiftPanel(){
+  if(shiftResult?.state && (shiftResult.state!==state||shiftResult.date!==today)){
+    shiftResult=null;
+    shiftError='房态或日期已变化，请重新生成交班卡。';
+  }
+  const data=shiftResult?.data;
+  const live=!!shiftResult?.state;
+  return `<section class="panel shift-panel">
+    <div class="shift-top"><h2>智能交班卡</h2>
+    ${localShift?button(shiftWaiting?'正在生成…':'按当前房态生成','run-shift',shiftWaiting?'disabled':'','primary small'):'<span class="source-pill">实测回放</span>'}</div>
+    <p class="subtle">${localShift?'前台拟稿，主管复核。仅使用本机模型，不修改房态。':'以下为已保存的模型实测记录，与当前房态独立。实时生成需运行本地版。'}
+    <a href="https://github.com/17386007248-lang/hotel-room-coordination/tree/main/workflow" target="_blank" rel="noopener">运行说明</a></p>
+    <div class="shift-options"><span>查看样例</span>${examples.map((name,i)=>button(name,'shift-example',`data-id="${i}" aria-pressed="${shiftResult?.sample===i}" ${shiftWaiting?'disabled':''}`,'small')).join('')}</div>
+    <div role="status">${shiftWaiting?'<p>正在核对制度和房态，请稍候…</p>':''}${shiftError?`<p class="warning">${esc(shiftError)}</p>`:''}</div>
+    ${data?`<div class="shift-grid"><div><strong>${live?'本次生成':'历史样例 · '+examples[shiftResult.sample]}</strong>
+    <div class="shift-text">${esc(data.output.card)}</div></div>
+    <div><strong>处理记录</strong><p>LangChain 读取房态 · LangGraph 编排流程</p>
+    <p>LlamaIndex 检索 ${esc(data.references.join('、'))}</p>
+    <p>CrewAI 双岗位复核 · LiteLLM 调用 Qwen ${data.calls.length} 次</p>
+    <p>Dify 本地工作流 · ${esc(data.output.nodes.length)} 个节点</p>
+    <details><summary>查看两个岗位的建议</summary><p>前台 · ${esc(data.suggestions[0])}</p><p>主管 · ${esc(data.suggestions[1])}</p></details>
+    ${live?button('下载智能交班卡','download-shift','','small'):''}</div></div>`:''}
+  </section>`;
+}
+async function loadShift(sample){
+  if(shiftWaiting)return;
+  const snapshot=state,date=today,live=sample===undefined;
+  if(live&&!localShift)return;
+  shiftResult=null;
+  shiftError='';
+  shiftWaiting=true;
+  render();
+  try{
+    const response=live?await fetch('./api/shift',{
+      method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(160000),
+      body:JSON.stringify({
+        schema:snapshot.schema,revision:snapshot.revision,agentRuns:[],audit:[],
+        rooms:snapshot.rooms.map(({id,type,status})=>({id,type,status})),
+        bookings:snapshot.bookings.map(({id,roomId,type,status,arrival,departure})=>({id,roomId,type,status,arrival,departure,guest:''})),
+        tasks:snapshot.tasks.map(({roomId,status})=>({roomId,status,checks:[]}))
+      })
+    }):await fetch('./shift-examples.json');
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'请求失败');
+    const data=live?payload:payload[sample];
+    if(!data?.output?.card||!data.output.nodes?.length||!data.calls?.length||!data.suggestions?.length||!data.references)
+      throw new Error('交班卡不完整');
+    if(live&&(data.facts.date!==today||data.facts.revision!==snapshot.revision))
+      throw new Error('房态或日期已变化，请重新生成。');
+    shiftResult=live?{data,state:snapshot,date}:{data,sample};
+  }catch(e){
+    shiftError=live?'生成失败。'+(e instanceof SyntaxError?'请使用项目本地服务器。':e.message):'样例载入失败，请重试。';
+  }finally{
+    shiftWaiting=false;
+    if(view==='handover')render();
+  }
+}
+function renderHandover(){const h=handover(state,today);const list=(arr,fn)=>arr.length?arr.map(fn).join(''):'<p class="subtle">暂无</p>';const p=(title,body)=>`<div class="panel"><h2>${title}</h2>${body}</div>`;const rows=state.audit.slice(0,100).map(a=>`<tr><td>${esc(a.at.replace('T',' ').slice(0,19))}</td><td>${ROLES[a.role]}</td><td>${esc(a.target)}</td><td>${esc(a.before||'新建')} → ${esc(a.after)}</td><td>${esc(a.note)||'—'}</td></tr>`).join('');return page('交班记录','按当前房态形成交接清单，保留每一次人员操作。',`${shiftPanel()}<div class="handover-grid">${p('待到店预订',list(h.arrivals,b=>`<div class="mini-row"><span class="grow">${b.id} · ${esc(b.guest)}</span><span>${b.roomId||'未分房'} · ${STATUS[b.roomStatus]||'待安排'}</span></div>`))}${departurePanel(h.departures)}${p('维修中',list(h.maintenance,r=>`<div class="mini-row"><span>${esc(r.id)} 房</span><span class="grow">${esc(r.note)}</span></div>`))}${p('清扫与复核',list([...h.cleaning,...h.inspection],r=>`<div class="mini-row"><span class="grow">${r.id} · ${STATUS[r.status]}</span><span class="warning">${r.urgent?'今日到店优先':''}</span></div>`))}</div><h2 style="font-size:20px">操作留痕</h2><div class="table-wrap"><table><thead><tr><th>时间 UTC</th><th>角色</th><th>对象</th><th>变化</th><th>说明</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty">暂无操作，完成一次业务流程后会生成记录。</td></tr>'}</tbody></table></div>`,button('下载交班清单','export-handover'));}
 function renderPolicies(){return page('制度知识库','7 条教学制度，查询结果显示固定编号，便于核对。',`<input id="policy-query" class="search-input" placeholder="搜索制度，如清扫、入住、维修"><div id="policy-list" style="margin-top:24px">${policyCards(POLICIES)}</div>`);}
 function policyCards(ps){return ps.map(p=>`<article class="panel policy"><h2><span class="policy-id">${p.id}</span>${p.title}</h2><p>${esc(p.text)}</p></article>`).join('')||'<p class="empty">未找到匹配制度</p>';}
 function render(){document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#content').innerHTML=({rooms:renderRooms,bookings:renderBookings,tasks:renderTasks,assistant:renderAssistant,handover:renderHandover,policies:renderPolicies}[view]||renderRooms)();}
@@ -67,6 +127,10 @@ async function connectModel(form){const f=new FormData(form);const selected={mod
 async function complete(messages){if(settings.mode==='webllm'){if(!engine)throw new Error('请先加载本地模型');return engine.chat.completions.create({messages,temperature:0,max_tokens:420});}const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),90000);try{const res=await fetch(settings.endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(apiKey?{Authorization:'Bearer '+apiKey}:{})},body:JSON.stringify({model:settings.model,messages,temperature:0,max_tokens:420,stream:false}),signal:controller.signal});if(!res.ok)throw new Error(`模型接口返回 HTTP ${res.status}`);return await res.json();}finally{clearTimeout(timer);}}
 async function ask(ai){question=$('#question').value.trim();if(!question){toast('请先输入问题');return;}if(ai&&!modelReady){openSettings();return;}if(busy)return;busy=true;render();const snapshot=structuredClone(state);const snapshotRevision=state.revision,snapshotDate=today;let result;try{result=ai?await runAgent(question,snapshot,snapshotDate,complete,settings.model):ruleAnswer(question,snapshot,snapshotDate);result.snapshotRevision=snapshotRevision;result.snapshotDate=snapshotDate;if(ai)connectionStatus='verified';lastAnswer=result;}catch(e){if(ai)connectionStatus='failed';result={provider:'llm',model:settings.model,status:'failed',answer:'本次模型调用失败：'+(e?.message||String(e)),citations:[],trace:e.trace||[],snapshotRevision,snapshotDate};lastAnswer=result;}finally{busy=false;const raw=localStorage.getItem(KEY);let current;try{current=raw?JSON.parse(raw):state;assertInvariants(current);current.agentRuns.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),question,...result});current.agentRuns=current.agentRuns.slice(0,50);current.revision++;save(current);if(snapshotRevision===state.revision-1)lastAnswer.snapshotRevision=current.revision;}catch(e){toast('运行结果尚未保存：'+e.message);}render();}}
 document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.view){view=b.dataset.view;render();return;}const a=b.dataset.action,id=b.dataset.id;if(!a)return;
+  if(a==='run-shift')return loadShift();
+  if(a==='shift-example')return loadShift(Number(id));
+  if(a==='download-shift'&&shiftResult?.state===state&&shiftResult.date===today)
+    return download('智能交班卡-'+today+'.txt',shiftResult.data.output.card,'text/plain;charset=utf-8');
   if(a==='filter'){filter=id;render();}else if(a==='room')openRoom(id);else if(a==='new-booking')openNewBooking();else if(a==='assign')openAssign(id);else if(a==='checkin')openAssign(id,true);else if(a==='checkout')noteModal('办理退房 · '+id,'checkout',id,'确认住客已完成前台退房手续。之后房间将进入待清扫。');else if(a==='start-clean')perform({type:'start_clean',roomId:id});else if(a==='finish-clean')openClean(id);else if(a==='inspect')openInspect(id);else if(a==='maintenance')noteModal('标记维修 · '+id,'maintenance',id,'请填写故障情况。维修房间禁止办理入住。');else if(a==='finish-maintenance')noteModal('维修完成 · '+id,'finish_maintenance',id,'完成维修后仍需主管复核，才能放行。');else if(a==='cancel')noteModal('取消预订 · '+id,'cancel',id,'取消后释放该预订的房间占用，请说明原因。');else if(a==='settings')openSettings();else if(a==='ask-ai')ask(true);else if(a==='ask-rules')ask(false);else if(a==='suggest'){question=b.dataset.question;$('#question').value=question;}else if(a==='export-handover')exportHandover();});
 document.addEventListener('submit',event=>{event.preventDefault();const f=event.target,values=Object.fromEntries(new FormData(f));if(f.id==='booking-form')perform({type:'create_booking',id:'B'+crypto.randomUUID().slice(0,8),booking:values});else if(f.id==='assign-form')perform({type:'assign',bookingId:f.dataset.id,roomId:values.roomId});else if(f.id==='checkin-form')perform({type:'checkin',bookingId:f.dataset.id,roomId:values.roomId,identity:values.identity==='on'});else if(f.id==='clean-form')perform({type:'finish_clean',roomId:f.dataset.id,checks:Object.keys(values)});else if(f.id==='inspect-form')perform({type:'inspect',roomId:f.dataset.id,pass:values.pass==='yes',note:values.note});else if(f.id==='note-form')perform({type:f.dataset.type,...(f.dataset.type==='cancel'?{bookingId:f.dataset.id}:{roomId:f.dataset.id}),note:values.note});else if(f.id==='settings-form')connectModel(f);});
 document.addEventListener('change',event=>{if(['arrival-room','identity-check'].includes(event.target.id))updateArrival($('#checkin-form').dataset.id);if(event.target.id==='model-mode'){const api=event.target.value==='openai';$('#api-fields').hidden=!api;$('#browser-note').hidden=api;$('#connect-model').textContent=api?'保存接口设置':'下载并加载模型';$('#settings-form input[name="model"]').value=api?'mlx-community/Qwen2.5-0.5B-Instruct-4bit':'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';}});
