@@ -6,6 +6,12 @@
 
 ## 六框架交班助手
 
+[直接查看三份交班卡回放](https://17386007248-lang.github.io/hotel-room-coordination/#handover)。打开普通版“交班记录”，依次选择初始房态、101 房退房后、隔日交班。回放读取已保存的实测记录，不会调用模型或改写当前房态。
+
+实时生成时先按下方工作流说明安装两个 Python 环境并启动本机模型，随后在项目根目录运行 `node scripts/serve.mjs`，打开[本机交班记录](http://127.0.0.1:8766/#handover)并选择“按当前房态生成”。页面仅发送去除住客姓名、备注及交互历史的业务快照。交班卡可下载，房态变化时需重新生成。本地网页使用 Graphon，Dify 云端 API 仅供命令行主动配置。
+
+安装 Playwright 和 Chrome 后，可在两个本地服务运行时执行 `node scripts/check-shift.mjs` 验证生成、回放、下载和旧卡失效。
+
 [查看运行方法与三份实测记录](workflow/README.md) · [查看 Dify 工作流](workflow/handover.yml) · [查看 101 房退房后的交班卡](workflow/after-checkout.json)
 
 LangChain 读取网页导出的房态，LangGraph 编排步骤，LlamaIndex 检索制度，CrewAI 组织前台和主管复核，LiteLLM 调用本地 Qwen，Dify 工作流通过 Graphon 在本机生成交班卡。该功能需在本地运行 Python，在线演示页提供数据导出。
