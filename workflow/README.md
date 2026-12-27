@@ -54,4 +54,4 @@ uvx --python 3.12 --from mlx-lm==0.32.2 mlx_lm.server --model mlx-community/Qwen
 
 第二条命令中的日期以实际文件名为准。系统按运行当天核对到期日。导出的原始 JSON 留在本机，请勿提交到仓库。网页使用静态托管，不能直接执行 Python。
 
-如要改用 Dify 服务，需先导入工作流并发布，再在运行环境配置 DIFY_WORKFLOW_KEY 和服务根地址 DIFY_BASE_URL（含 /v1）。启用后会把房态摘要、优先级、制度编号和建议发送到该服务。未配置密钥时使用本地引擎。外部 API 路径尚未联调。
+网页接入步骤见[项目首页](../README.md)。命令行如要改用 Dify 服务，需先导入工作流并发布，再在运行环境配置 DIFY_WORKFLOW_KEY 和服务根地址 DIFY_BASE_URL（含 /v1）。启用后会把房态摘要、优先级、制度编号和建议发送到该服务。未配置密钥时使用本地引擎。外部 API 路径尚未联调。
