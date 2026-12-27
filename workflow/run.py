@@ -119,14 +119,20 @@ def render(state):
     if os.environ.get("DIFY_WORKFLOW_KEY"):
         import httpx
         url = os.getenv("DIFY_BASE_URL", "https://api.dify.ai/v1").rstrip("/")
+        from urllib.parse import urlsplit
+        endpoint = urlsplit(url)
+        if endpoint.scheme != "https" and not (endpoint.scheme == "http" and endpoint.hostname in ("127.0.0.1", "localhost", "::1")):
+            raise ValueError("Dify 地址仅允许 HTTPS 或本机 HTTP")
         response = httpx.post(url + "/workflows/run", timeout=50,
             headers={"Authorization": "Bearer " + os.environ["DIFY_WORKFLOW_KEY"]},
             json={"inputs": inputs, "response_mode": "blocking", "user": "hotel-demo"})
         response.raise_for_status()
         data = response.json()["data"]
-        if data["status"] != "succeeded" or inputs["advice"] not in data["outputs"]["card"]:
+        card = (data.get("outputs") or {}).get("card")
+        if (data.get("status") != "succeeded" or not isinstance(card, str)
+                or not all(value in card for value in inputs.values())):
             raise ValueError("Dify 服务未生成交班卡")
-        return {"output": {"engine":"Dify API", "card":data["outputs"]["card"]}}
+        return {"output": {"engine":"Dify API", "card":card}}
     runner = HERE.parent / ".venv/dify/bin/python"
     data = subprocess.check_output([runner, HERE / "dify_runner.py"],
                                    input=json.dumps(inputs), text=True, timeout=45)
