@@ -55,6 +55,10 @@ function shiftPanel(){
     ${localShift?button(shiftWaiting?'正在生成…':'按当前房态生成','run-shift',shiftWaiting?'disabled':'','primary small'):'<span class="source-pill">实测回放</span>'}</div>
     <p class="subtle">${localShift?'前台拟稿，主管复核。仅使用本机模型，不修改房态。':'以下为已保存的模型实测记录，与当前房态独立。实时生成需运行本地版。'}
     <a href="https://github.com/17386007248-lang/hotel-room-coordination/tree/main/workflow" target="_blank" rel="noopener">运行说明</a></p>
+    ${localShift?`<details class="subtle"><summary>使用 Dify API 制卡</summary>
+      <p>需在本机服务器配置工作流密钥。仅将房态摘要、优先级、制度编号及复核建议发送到配置的 Dify 服务。</p>
+      ${button('发送摘要并用 Dify 生成','run-dify',shiftWaiting?'disabled':'','small')}
+    </details>`:''}
     <div class="shift-options"><span>查看样例</span>${examples.map((name,i)=>button(name,'shift-example',`data-id="${i}" aria-pressed="${shiftResult?.sample===i}" ${shiftWaiting?'disabled':''}`,'small')).join('')}</div>
     <div role="status">${shiftWaiting?'<p>正在核对制度和房态，请稍候…</p>':''}${shiftError?`<p class="warning">${esc(shiftError)}</p>`:''}</div>
     ${data?`<div class="shift-grid"><div><strong>${live?'本次生成':'历史样例 · '+examples[shiftResult.sample]}</strong>
@@ -62,12 +66,12 @@ function shiftPanel(){
     <div><strong>处理记录</strong><p>LangChain 读取房态 · LangGraph 编排流程</p>
     <p>LlamaIndex 检索 ${esc(data.references.join('、'))}</p>
     <p>CrewAI 双岗位复核 · LiteLLM 调用 Qwen ${data.calls.length} 次</p>
-    <p>Dify 本地工作流 · ${esc(data.output.nodes.length)} 个节点</p>
+    <p>${data.output.engine==='Dify API'?'Dify API · 工作流已完成':'Dify DSL · 本机 Graphon · '+esc(data.output.nodes.length)+' 个节点'}</p>
     <details><summary>查看两个岗位的建议</summary><p>前台 · ${esc(data.suggestions[0])}</p><p>主管 · ${esc(data.suggestions[1])}</p></details>
     ${live?button('下载智能交班卡','download-shift','','small'):''}</div></div>`:''}
   </section>`;
 }
-async function loadShift(sample){
+async function loadShift(sample,useDify=false){
   if(shiftWaiting)return;
   const snapshot=state,date=today,live=sample===undefined;
   if(live&&!localShift)return;
@@ -76,7 +80,7 @@ async function loadShift(sample){
   shiftWaiting=true;
   render();
   try{
-    const response=live?await fetch('./api/shift',{
+    const response=live?await fetch(useDify?'./api/shift/dify':'./api/shift',{
       method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(160000),
       body:JSON.stringify({
         schema:snapshot.schema,revision:snapshot.revision,agentRuns:[],audit:[],
@@ -88,7 +92,9 @@ async function loadShift(sample){
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||'请求失败');
     const data=live?payload:payload[sample];
-    if(!data?.output?.card||!data.output.nodes?.length||!data.calls?.length||!data.suggestions?.length||!data.references)
+    const validEngine=useDify?data?.output?.engine==='Dify API':
+      data?.output?.engine==='graphon'&&data.output.nodes?.length===3;
+    if(!validEngine||!data.output.card||!data.calls?.length||!data.suggestions?.length||!data.references)
       throw new Error('交班卡不完整');
     if(live&&(data.facts.date!==today||data.facts.revision!==snapshot.revision))
       throw new Error('房态或日期已变化，请重新生成。');
@@ -128,6 +134,7 @@ async function complete(messages){if(settings.mode==='webllm'){if(!engine)throw 
 async function ask(ai){question=$('#question').value.trim();if(!question){toast('请先输入问题');return;}if(ai&&!modelReady){openSettings();return;}if(busy)return;busy=true;render();const snapshot=structuredClone(state);const snapshotRevision=state.revision,snapshotDate=today;let result;try{result=ai?await runAgent(question,snapshot,snapshotDate,complete,settings.model):ruleAnswer(question,snapshot,snapshotDate);result.snapshotRevision=snapshotRevision;result.snapshotDate=snapshotDate;if(ai)connectionStatus='verified';lastAnswer=result;}catch(e){if(ai)connectionStatus='failed';result={provider:'llm',model:settings.model,status:'failed',answer:'本次模型调用失败：'+(e?.message||String(e)),citations:[],trace:e.trace||[],snapshotRevision,snapshotDate};lastAnswer=result;}finally{busy=false;const raw=localStorage.getItem(KEY);let current;try{current=raw?JSON.parse(raw):state;assertInvariants(current);current.agentRuns.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),question,...result});current.agentRuns=current.agentRuns.slice(0,50);current.revision++;save(current);if(snapshotRevision===state.revision-1)lastAnswer.snapshotRevision=current.revision;}catch(e){toast('运行结果尚未保存：'+e.message);}render();}}
 document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.view){view=b.dataset.view;render();return;}const a=b.dataset.action,id=b.dataset.id;if(!a)return;
   if(a==='run-shift')return loadShift();
+  if(a==='run-dify')return loadShift(undefined,true);
   if(a==='shift-example')return loadShift(Number(id));
   if(a==='download-shift'&&shiftResult?.state===state&&shiftResult.date===today)
     return download('智能交班卡-'+today+'.txt',shiftResult.data.output.card,'text/plain;charset=utf-8');
